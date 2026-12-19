@@ -1,42 +1,65 @@
-# EndoWLI-NBI Mobil Analiz
+# EndoWLI Android — on-device inference
 
-[EndoWLI.apk](../EndoWLI.apk) proje kökünde yer alan imzalı debug APK’dır. Boyutu **233,38 MB** (233.379.685 bayt). Android 8.0 ve üzerini, `arm64-v8a`, `armeabi-v7a` ve `x86_64` mimarilerini destekler. Varsayılan **ResNet34** ile birlikte **ResNet18** ve **ResNet50** ağırlıkları APK’ya gömülüdür.
+A Kotlin Android application implementing gastric lesion classification and Grad-CAM using ONNX Runtime. The default model is ResNet34; ResNet18 and ResNet50 are also supported. No internet permission is requested.
 
-## Telefona kurulum
+## Requirements
 
-1. `derin-ogrenme\EndoWLI.apk` dosyasını USB ile telefona kopyalayın ve **Dosyalar** uygulamasından açın.
-2. Android isterse APK’yı açan uygulama için **Bu kaynaktan izin ver** seçeneğini etkinleştirin ve **Yükle**’ye dokunun.
-3. **EndoWLI-NBI Mobil Analiz** uygulamasında **Galeriden seç** ile cihazdaki bir görüntüyü açın, ardından **Analiz et**’e dokunun. Modeli üstteki menüden değiştirebilirsiniz. **Grad-CAM göster** en yüksek skoru alan sınıfın ısı haritasını açar.
+- Android 8.0 (API 26) or newer
+- JDK 17; Android SDK Platform 35 and Build Tools 34.0.0 (original build setup)
+- Windows PowerShell / Android Studio, Gradle wrapper included
+- Original exported ONNX weights, restored from the private backup, or trained PyTorch checkpoints for export
 
-Çıkarım cihazda çalışır. Uygulamanın internet izni yoktur ve görüntüler sunucuya gönderilmez.
+**The APK, ONNX binaries, clinical images and parity fixtures are not included in this repository.** Source and model metadata are included. Building the source alone does not yield working trained inference without the corresponding model files.
 
-> Araştırma amaçlı model çıktısıdır. Klinik tanı aracı değildir.
+## Restore or export models
 
-## Doğrulama
+Place the restored ONNX models here:
 
-Her model, verilen `best.pt` dosyasının `state_dict` ağırlıklarıyla masaüstündeki `pipeline.load_model` üzerinden yüklendi ve FP32 ONNX olarak dışa aktarıldı. Checkpoint’teki sınıf sırası **EGC, HGIN, IM&CG, LGIN** şeklindedir. Android, EXIF yönünü uyguladıktan sonra RGB görüntüyü Pillow 13 ile uyumlu bicubic örnekleme ve ortalanmış siyah letterbox ile 224 × 224 boyutuna getirir. Girdi FP32 `[1, 3, 224, 224]` biçimindedir. Checkpoint’teki mean değeri `[0.485, 0.456, 0.406]`, std değeri `[0.229, 0.224, 0.225]` şeklindedir. Uygulama dört logite bir kez softmax uygular. [ONNX Runtime Java API](https://onnxruntime.ai/docs/get-started/with-java.html), [Pillow 13 yeniden örnekleme kodu](https://github.com/python-pillow/Pillow/blob/13.0.0/src/libImaging/Resample.c)
-
-| Model | Python ve ONNX aynı sınıf | En büyük ONNX skor farkı | Python ve Android aynı sınıf | En büyük Android skor farkı |
-| --- | ---: | ---: | ---: | ---: |
-| ResNet34 | 360/360 | 2,79 × 10⁻⁵ | 20/20 | 8,43 × 10⁻⁸ |
-| ResNet18 | 360/360 | 3,10 × 10⁻⁶ | 20/20 | 1,26 × 10⁻⁶ |
-| ResNet50 | 360/360 | 1,58 × 10⁻⁵ | 20/20 | 7,67 × 10⁻⁶ |
-
-Farklar 0–1 ölçeğinde, dört sınıf içindeki en büyük mutlak softmax farkıdır. Masaüstü testi `Dataset_resnet/test` bölümünün tamamını kapsar. Android 16 x86_64 emülatöründe model başına her sınıftan üç JPEG ve sekiz EXIF yön örneği çalıştırıldı. Bu 20 girdinin tamamında letterbox sonrası RGB değerleri Python referansıyla piksel düzeyinde eşleşti. Son APK’da uçak modu açık ve Wi-Fi kapalıyken galeriden seçim, üç modelin sonuç ekranları ve Grad-CAM penceresi doğrulandı. Cihaz doğrulaması emülatörle sınırlıdır.
-
-Grad-CAM, global ortalama havuzlama ve doğrusal sınıflandırıcı başlığının sınıf logitine göre gradyanını kullanır. Normalize edilmiş ONNX ısı haritaları, masaüstündeki PyTorch autograd çıktısıyla karşılaştırıldı. Üç modeldeki en büyük fark 1,33 × 10⁻⁵ oldu.
-
-[ResNet34 görüntü bazında CSV](dogrulama/resnet34_python_onnx.csv) · [ResNet18 CSV](dogrulama/resnet18_python_onnx.csv) · [ResNet50 CSV](dogrulama/resnet50_python_onnx.csv) · [Android görüntü bazında skorlar ve farklar](dogrulama/android_parity.json)
-
-## Yeniden derleme
-
-JDK 17, Android SDK Platform 35 ve Build Tools 34.0.0 ile bu klasörde `.\gradlew.bat :app:assembleDebug` çalıştırın. APK, `app/build/outputs/apk/debug/app-debug.apk` konumuna yazılır. ONNX dosyaları projede hazırdır. Dönüşümü tekrarlamak için proje kökünde aşağıdaki komutları çalıştırabilirsiniz. Ayrı ortam dönüştürme bağımlılıklarını içerir ve mevcut PyTorch ile timm paketlerini yerinden okur.
-
-```powershell
-.\.venv\Scripts\python.exe -m venv --system-site-packages .\Android_EndoWLI\.venv-export
-.\Android_EndoWLI\.venv-export\Scripts\python.exe -m pip install onnx==1.19.1 onnxruntime==1.23.2
-$env:PYTHONPATH = (Resolve-Path -LiteralPath '.venv/Lib/site-packages').Path
-.\Android_EndoWLI\.venv-export\Scripts\python.exe -B .\Android_EndoWLI\tools\export_validate.py resnet34 resnet18 resnet50
+```text
+app/src/main/assets/models/resnet18.onnx
+app/src/main/assets/models/resnet34.onnx
+app/src/main/assets/models/resnet50.onnx
 ```
 
-APK SHA-256 `0c2e1895a5811a66b8c92fe937252b1dc88ee56478cff7451de225842c0f7ea2`
+The matching JSON metadata files are already in the source tree. Alternatively, restore the three original `best.pt` files under `output_resnet/train/<run-name>/` and the original test dataset under `Dataset_resnet/test/` at the repository root. The export script uses these specific run names.
+
+After installing the [Python environment](../README.md#quick-start), run from the repository root:
+
+```powershell
+$python = ".\.venv\Scripts\python.exe"
+& $python -m pip install onnx==1.19.1 onnxruntime==1.23.2
+& $python .\Android_EndoWLI\tools\export_validate.py resnet34 resnet18 resnet50
+```
+
+This regenerates ONNX models, metadata and private validation fixtures/reports. Preserve the original private backup and do not commit the generated medical-image fixtures.
+
+## Build and run
+
+Configure the SDK in Android Studio or the local SDK configuration (not committed). From the repository root:
+
+```powershell
+cd Android_EndoWLI
+.\gradlew.bat :app:assembleDebug
+```
+
+The debug APK is produced at `app/build/outputs/apk/debug/app-debug.apk`. Install on an authorized test device. The original privately archived debug APK is also available to the project owner.
+
+1. Choose an endoscopy image from the gallery.
+2. Select the model and run analysis.
+3. Inspect the predicted class and scores; open the Grad-CAM heatmap.
+
+## Inference and historical verification
+
+The exported model receives FP32 RGB input of shape `[1,3,224,224]`, after EXIF orientation, bicubic letterbox and ImageNet normalization. The fixed class order is EGC, HGIN, IM&CG, LGIN. Softmax is applied once to the four logits. The exported feature maps support class-specific Grad-CAM.
+
+The original development README documented these parity tests (not repeated during the repository documentation update):
+
+| Model | Python vs ONNX matching classes | Max score difference | Python vs Android matching classes | Max score difference |
+| --- | ---: | ---: | ---: | ---: |
+| ResNet18 | 360/360 | 3.10e-6 | 20/20 | 1.26e-6 |
+| ResNet34 | 360/360 | 2.79e-5 | 20/20 | 8.43e-8 |
+| ResNet50 | 360/360 | 1.58e-5 | 20/20 | 7.67e-6 |
+
+The desktop comparison used the complete test image split; Android tests ran on an Android 16 x86_64 emulator, including EXIF orientation samples. The original notes also report offline gallery, prediction and Grad-CAM checks. Private image fixtures and per-image reports are excluded, so these checks cannot be independently reproduced without the authorized archive. Results do not establish compatibility with every physical device.
+
+**Educational research only — not a clinical diagnosis tool.**

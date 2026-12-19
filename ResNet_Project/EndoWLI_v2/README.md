@@ -1,27 +1,60 @@
-# EndoWLI-NBI v2 — kontrollü yeni deney
+# Training, evaluation and desktop inference
 
-Windows proje kökünde ZIP'i açın; `EndoWLI_v2` klasörü oluşmalı. Eski Dataset ve output klasörlerini silmeyin. Mevcut `.venv` kullanılacak. Aşağıdaki komutlar PowerShell içindir.
+This component contains the ResNet experiment, patient-aware splitter, evaluation pipeline, Grad-CAM tools and PySide6 desktop application. Run the examples below from the repository root in Windows PowerShell after creating the environment described in the [main README](../../README.md).
 
-## 1. Veri hazırlama ve kısa pilot (test görüntülerini modele vermeden)
+## Data preparation
+
+Restore the original privately archived `Dataset_resnet` for exact reproduction. Expected structure:
+
+```text
+Dataset_resnet/
+  train/       EGC/  HGIN/  IM&CG/  LGIN/
+  validation/ EGC/  HGIN/  IM&CG/  LGIN/
+  test/        EGC/  HGIN/  IM&CG/  LGIN/
+  split_manifest.csv
+```
+
+A new experiment may instead use the patient-aware splitting tool with an authorized local copy of the original dataset and a CSV mapping relative image paths to patient IDs:
 
 ```powershell
 $python = ".\.venv\Scripts\python.exe"
-& $python .\EndoWLI_v2\split.py --source ".\EndoWLI-NBI Dataset\EndoWLI-NBI" --patient-csv ".\EndoWLI-NBI Dataset\EndoWLI-NBI\patients.csv" --prior-manifest ".\Dataset\split_manifest.csv" --output .\Dataset_v2 --per-class 0 --seed 42
-if ($LASTEXITCODE -eq 0) {
-    & $python .\EndoWLI_v2\train_all.py --data .\Dataset_v2 --output .\output_v2_pilot --models efficientnet_b0 efficientnet_b3 efficientnet_b5 --epochs 200 --patience 45 --batch-size 2 --accum-steps 8 --image-size 224 --optimizer adamw --lr 0.0001 --weight-decay 0.001 --transfer-learning --augmentation --no-amp --freeze-bn --class-weighted --grad-clip 1 --fine-tune-last-stages 2 --dropout 0.3 --pilot-epochs 2 --max-train-batches 64 --best-by val_macro_f1 --device cuda --seed 42
-}
+$code = ".\ResNet_Project\EndoWLI_v2"
+& $python "$code\split.py" --source ".\EndoWLI-NBI Dataset\EndoWLI-NBI" --patient-csv ".\EndoWLI-NBI Dataset\EndoWLI-NBI\patients.csv" --output ".\Dataset_resnet_new" --per-class 600 --seed 42
 ```
 
-Pilot yalnızca 2 epoch/model ve her epoch 64 eğitim batch'i (128 görüntü), tüm validation seti; nihai eğitim değildir. Pilot ayrı klasörde saklanır. İlk hatada durur. Dataset_v2 zaten varsa split.py üzerine yazmaz; mevcut split_summary.json kontrol edilmeden tekrar kullanılmamalı.
+The splitter requires identifiers for each image; the CSV is not shipped here. Use `--prior-manifest` when preserving earlier patient assignments is required. It refuses to overwrite an existing destination and checks exact pixel duplicates. A new split is not guaranteed to match the historical patient assignment: use the original private manifest and prepared data for exact comparison. Do not shift previously evaluated patients into training to claim independent validation.
 
-## 2. Tam eğitim (pilot sonuçları incelendikten sonra)
+## Train
+
+The final three runs used the following common configuration. The recorded settings in [results](../../results/) contain model-specific parameters and the historical software versions. Run the command on a restored final dataset:
 
 ```powershell
-& $python .\EndoWLI_v2\train_all.py --data .\Dataset_v2 --output .\output_v2 --models efficientnet_b0 efficientnet_b3 efficientnet_b5 --epochs 200 --patience 45 --batch-size 2 --accum-steps 8 --image-size 224 --optimizer adamw --lr 0.0001 --weight-decay 0.001 --transfer-learning --augmentation --no-amp --freeze-bn --class-weighted --grad-clip 1 --fine-tune-last-stages 2 --dropout 0.3 --best-by val_macro_f1 --device cuda --seed 42
+& $python "$code\train_all.py" --data .\Dataset_resnet --output .\output_resnet --models resnet18 resnet34 resnet50 --epochs 200 --patience 45 --batch-size 16 --accum-steps 1 --image-size 224 --optimizer adamw --lr 0.0001 --weight-decay 0.001 --transfer-learning --augmentation --no-amp --freeze-bn --no-class-weighted --grad-clip 1 --fine-tune-last-stages 2 --dropout 0.3 --num-workers 2 --best-by val_macro_f1 --device cuda --seed 42
 ```
 
-Tüm uygun görüntüler kullanılır. Hasta ve piksel kopyası kontrolü korunur. Önceki manifestte bölümü bilinen hastalar (ve kopya ile bağlı hasta grupları) aynı bölümde kalır. Yeni atanacak gruplar %70/%15/%15 görüntü hedeflerine yaklaştırılır; grup kısıtları nedeniyle tam oranlar garanti değildir. Eğitimde sınıf ağırlıkları N/(4*n_c) kullanılır, gerçek validation/test dağılımı yapay olarak eşitlenmez. Raporlanan train/val loss ağırlıksız cross-entropy'dir; optimizer ağırlıklı loss kullanır. FP32, BatchNorm running statistics sabit, gradient clipping, dropout ve son iki EfficientNet stage + head fine-tuning kullanılır; ilk stage'ler dondurulur. Üç model aynı ayarlara sahiptir. Pilotta ve tam eğitimde scheduler 200 epoch hedefiyle kurulur. Checkpoint en yüksek validation macro-F1'e göre seçilir. Pilot checkpoint'leri nihai değerlendirmede kullanılmaz.
+On limited GPU memory, reduce batch size and increase accumulation steps to keep the effective batch size similar; this is a new configuration and results may differ. CPU is supported but slower. The original runs used Colab CUDA and timm 1.0.31.
 
-Eski test sonuçları daha önce görüldüğü için bu yeni deneyin test seti tamamen bağımsız, daha önce hiç görülmemiş bir dış doğrulama değildir. Eski test hastaları eğitim setine taşınmaz. Gerçek sınıf/hasta sayıları split_summary.json'dan alınır.
+Each run saves `best.pt`, `settings.json`, `history.csv` and the loss/accuracy figures. Checkpoints are selected by validation macro F1, not test performance.
 
-Kontroller: Python derleme, sentetik hasta bölme/önceki hasta koruma, CPU üzerinde oyuncak ağ ile ağırlıklı eğitim, BatchNorm sabitleme ve NaN yakalama kontrolü. Gerçek timm EfficientNet/CUDA ve gerçek veri ile burada uçtan uca test edilmedi; pilot bunun ilk kontrolüdür. Başarı yüzdesi veya tüm eğitim boyunca sayısal kararlılık garanti edilmez.
+## Test and explain
+
+Use the exact best checkpoint from a completed training run (or restore the archived one). Example for the historical ResNet34:
+
+```powershell
+$checkpoint = ".\output_resnet\train\resnet34_20261212T222322_673608Z\best.pt"
+& $python "$code\validate.py" --data .\Dataset_resnet --output .\output_resnet_test --checkpoint $checkpoint --split test --device auto --batch-size 16
+& $python "$code\grad_cam.py" --data .\Dataset_resnet --output .\output_resnet_gradcam --checkpoint $checkpoint --split test --device auto --per-class 5
+```
+
+Reports include metrics, per-class results and confusion matrix. Keep per-image outputs and Grad-CAM overlays private unless redistribution and privacy permissions are confirmed.
+
+## Desktop application
+
+```powershell
+& $python -m pip install -r "$code\requirements-app.txt"
+& $python "$code\app.py" --checkpoint $checkpoint --device auto
+```
+
+Alternatively, omit `--checkpoint` and select a trusted `best.pt` through the UI. Load an endoscopic image, inspect class scores and the Grad-CAM view, and optionally export the local visualization.
+
+This is a research prototype, not diagnostic software.

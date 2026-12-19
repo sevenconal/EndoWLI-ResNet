@@ -219,7 +219,7 @@ class MainWindow(QMainWindow):
         viewer_layout.addWidget(label('Görüntü inceleme', 'section'))
         gallery = QHBoxLayout()
         gallery.setSpacing(12)
-        self.original_view = ImageView('Bir ultrason görüntüsü yükleyin')
+        self.original_view = ImageView('Bir endoskopi görüntüsü yükleyin')
         self.heat_view = ImageView('Grad-CAM oluşturun')
         self.overlay_view = ImageView('Bindirme burada görünür')
         for caption, image_view in [('Orijinal', self.original_view), ('Isı haritası', self.heat_view),
@@ -321,7 +321,7 @@ class MainWindow(QMainWindow):
         if self.task is not None:
             return
         start = self.image_path.parent if self.image_path else ROOT
-        name, _ = QFileDialog.getOpenFileName(self, 'Ultrason görüntüsü seçin', str(start),
+        name, _ = QFileDialog.getOpenFileName(self, 'Endoskopi görüntüsü seçin', str(start),
                                               'Görüntü (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp)')
         if name:
             self.open_image(Path(name))

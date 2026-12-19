@@ -1,0 +1,19 @@
+{
+  "n_images": 360,
+  "accuracy": 0.725,
+  "balanced_accuracy": 0.725,
+  "macro_recall": 0.725,
+  "macro_precision": 0.7395407425505605,
+  "macro_f1": 0.7303617182317258,
+  "weighted_f1": 0.7303617182317257,
+  "macro_specificity": 0.9083333333333333,
+  "macro_roc_auc_ovr": 0.9041460905349794,
+  "macro_average_precision_ovr": 0.7600964525295923,
+  "model": "resnet18",
+  "split": "test",
+  "best_epoch": 20,
+  "checkpoint": "output_resnet/train/resnet18_20261212T192814_668867Z/best.pt",
+  "loss": 0.9856958816696714,
+  "max_sample_loss": 11.082433700561523,
+  "max_abs_logit": 15.242050170898438
+}
