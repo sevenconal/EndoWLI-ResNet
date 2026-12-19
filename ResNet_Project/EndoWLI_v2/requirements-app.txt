@@ -1,0 +1,2 @@
+# Eğitim bağımlılıkları kurulduktan sonra masaüstü arayüzü için yükleyin.
+PySide6-Essentials>=6.8,<7

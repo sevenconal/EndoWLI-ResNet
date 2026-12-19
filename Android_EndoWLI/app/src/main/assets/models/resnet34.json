@@ -1,0 +1,27 @@
+{
+  "id": "resnet34",
+  "name": "ResNet34",
+  "classes": [
+    "EGC",
+    "HGIN",
+    "IM&CG",
+    "LGIN"
+  ],
+  "image_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "interpolation": "bicubic",
+  "onnx_file": "resnet34.onnx",
+  "checkpoint": "output_resnet/train/resnet34_20261212T222322_673608Z/best.pt",
+  "checkpoint_sha256": "0d22ae386b491699bb44345b6a12669d0299ebd3845133b0af7107c4586f9304",
+  "onnx_sha256": "2e1aa8c1d51e0c8af6488c82e588f92a4fd23178b2b5c6f109972e7273aecff7",
+  "best_epoch": 84
+}

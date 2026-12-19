@@ -1,0 +1,26 @@
+QWidget#workspace { background: #edf2f7; }
+QLabel { color: #172e43; }
+QLabel#title { font-size: 30px; font-weight: 700; color: #11283e; }
+QLabel#section { font-size: 17px; font-weight: 700; }
+QLabel#caption { font-size: 13px; font-weight: 600; }
+QLabel#muted, QLabel#status { color: #486176; font-size: 13px; }
+QLabel#status { font-weight: 600; }
+QLabel#device { background: #dcefed; color: #066965; border-radius: 12px; padding: 6px 14px; font-weight: 700; }
+QLabel#result { color: #006e6a; font-size: 18px; font-weight: 700; }
+QLabel#imageView { background: #102337; color: #c7d7e6; border: 1px solid #254259; border-radius: 7px; }
+QFrame#card { background: #ffffff; border: 1px solid #d8e3ed; border-radius: 13px; }
+QPushButton, QComboBox {
+    color: #19384d; background: #f7fafc; border: 1px solid #c8d7e3;
+    border-radius: 7px; padding: 0 11px; font-weight: 600;
+}
+QComboBox { padding: 8px 9px; }
+QPushButton:hover, QComboBox:hover { background: #e6f2f3; border-color: #76aeb1; }
+QPushButton:focus, QComboBox:focus { border: 2px solid #087c78; }
+QPushButton#primary { background: #087c78; color: white; border-color: #087c78; }
+QPushButton#primary:hover { background: #076863; }
+QPushButton:disabled, QPushButton#primary:disabled, QComboBox:disabled {
+    color: #61788a; background: #edf2f6; border-color: #dce4ea;
+}
+QComboBox QAbstractItemView { background: white; color: #19384d; selection-background-color: #dcefed; selection-color: #19384d; }
+QProgressBar { background: #e6eef6; border: none; border-radius: 4px; min-height: 8px; max-height: 8px; }
+QProgressBar::chunk { background: #168681; border-radius: 4px; }

@@ -1,0 +1,27 @@
+{
+  "id": "resnet18",
+  "name": "ResNet18",
+  "classes": [
+    "EGC",
+    "HGIN",
+    "IM&CG",
+    "LGIN"
+  ],
+  "image_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "interpolation": "bicubic",
+  "onnx_file": "resnet18.onnx",
+  "checkpoint": "output_resnet/train/resnet18_20261212T192814_668867Z/best.pt",
+  "checkpoint_sha256": "c7ccc8f3b30f086bdfc2442d0659f050597b0054d6927a2194b50f50cee644a5",
+  "onnx_sha256": "a8f5f26f9b4abce9025826947722f9b636f139a14e0b9cedb4cd3b3114768b00",
+  "best_epoch": 20
+}

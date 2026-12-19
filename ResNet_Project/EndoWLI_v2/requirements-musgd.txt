@@ -1,0 +1,2 @@
+# Yalnızca --optimizer musgd seçimi için gerekli.
+ultralytics>=8.4.0,<9

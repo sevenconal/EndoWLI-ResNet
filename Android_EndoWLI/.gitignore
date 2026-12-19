@@ -1,0 +1,9 @@
+/.gradle/
+/.kotlin/
+/.export-cache/
+/.venv-export/
+/local.properties
+/app/build/
+/app/src/androidTest/assets/parity/
+*.log
+__pycache__/

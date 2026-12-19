@@ -1,0 +1,17 @@
+﻿.venv*/
+__pycache__/
+*.pyc
+*.pt
+*.pth
+*.onnx
+*.apk
+*.zip
+*.log
+*.jks
+*.keystore
+.env
+local.properties
+.gradle/
+.kotlin/
+build/
+Dataset*/
